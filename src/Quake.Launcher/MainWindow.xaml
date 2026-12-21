@@ -24,7 +24,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.1.0" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="VERSION 0.1.1" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
@@ -42,17 +42,27 @@
                                Foreground="#9296A2"/>
                     <TextBlock Text="Grand Theft Auto VI" FontSize="23"
                                FontWeight="SemiBold" Margin="0,10,0,4"/>
-                    <TextBlock Text="Game detection is not implemented yet."
-                               Foreground="#9296A2" TextWrapping="Wrap"/>
-                    <Button Content="SCAN FOR GAME" Height="42" Margin="0,24,0,0"
+                    <TextBlock Text="Choose the game's executable to connect it to Quake Launcher."
+                               Foreground="#9296A2" TextWrapping="Wrap" Margin="0,0,0,18"/>
+                    <Border Background="#22252C" CornerRadius="10" Padding="12">
+                        <TextBlock x:Name="GamePathText"
+                                   Text="Game executable not selected"
+                                   Foreground="#AAB0BD" FontSize="11"
+                                   TextWrapping="Wrap"/>
+                    </Border>
+                    <Button x:Name="SelectGameButton" Content="SELECT GAME FILE"
+                            Height="42" Margin="0,16,0,0"
                             Background="#303542" Foreground="#F2F3F7"
                             BorderThickness="0" FontWeight="SemiBold"
-                            IsEnabled="False"/>
-                    <Button Content="LAUNCH GAME" Height="48" Margin="0,10,0,0"
+                            Click="SelectGameButton_Click"/>
+                    <Button x:Name="LaunchGameButton" Content="LAUNCH GTA 6"
+                            Height="48" Margin="0,10,0,0"
                             Background="{StaticResource AccentBrush}"
                             Foreground="#11131A" BorderThickness="0"
-                            FontWeight="Bold" IsEnabled="False"/>
-                    <TextBlock Text="Controls will activate after game detection is implemented."
+                            FontWeight="Bold" IsEnabled="False"
+                            Click="LaunchGameButton_Click"/>
+                    <TextBlock x:Name="GameStatusText"
+                               Text="Waiting for game file selection."
                                Foreground="#777D8A" FontSize="11" Margin="0,12,0,0"
                                TextWrapping="Wrap"/>
                 </StackPanel>
