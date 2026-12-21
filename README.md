@@ -17,7 +17,7 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.7.0 — Runtime Backend Contract
+## Current milestone: 0.7.1 — Runtime Process Diagnostics
 
 Implemented:
 - Accepts the common layout where the selected installation root contains a Game subfolder.
@@ -27,10 +27,14 @@ Implemented:
 - Moves VODKA-specific discovery, command-line arguments, working directory, and LARP_* environment setup into VodkaRuntimeBackend.
 - Makes runtime preflight checks backend-neutral.
 - Writes timestamped diagnostic logs under %LOCALAPPDATA%\\QuakeLauncher\\Logs.
+- Captures backend standard output and error into the same log.
+- Monitors the backend process until exit and records its exit code.
+- Serializes concurrent log writes so stdout and stderr callbacks do not interleave writes.
+- Updates the UI labels to reflect the Quake Runtime Host instead of the older 0.5.0 bridge.
 
 Current limitations:
 - VODKA remains the only implemented backend. The interface is an architectural seam, not a replacement compatibility runtime.
-- A successful process start does not prove that GTA VI initialized successfully.
+- A successful process start does not prove that GTA VI initialized successfully; the exit code and captured backend output are diagnostic evidence, not a game-ready signal.
 - Preflight checks validate known files and folders; they do not prove every DLL, driver, API, or game asset is compatible.
 - No FPS improvement is claimed until repeatable in-game measurements show one.
 
