@@ -34,6 +34,9 @@ internal sealed class RuntimeHost
             }
 
             var startInfo = _backend.CreateStartInfo(gameExe, configuration);
+            startInfo.UseShellExecute = false;
+            startInfo.RedirectStandardOutput = true;
+            startInfo.RedirectStandardError = true;
             RuntimeDiagnostics.Append(logFile, $"Starting backend '{_backend.Id}'.");
             var process = Process.Start(startInfo);
             if (process is null)
@@ -43,6 +46,7 @@ internal sealed class RuntimeHost
             }
 
             RuntimeDiagnostics.Append(logFile, $"Backend process started. PID={process.Id}.");
+            _ = ObserveProcessAsync(process, logFile);
             return LaunchResult.Started(process, logFile);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
@@ -53,6 +57,37 @@ internal sealed class RuntimeHost
                 RuntimeDiagnostics.Append(logFile, $"EXCEPTION: {ex}");
             return LaunchResult.Failed($"Quake Runtime could not prepare backend '{_backend.Id}': {ex.Message}" +
                 (string.IsNullOrWhiteSpace(logFile) ? string.Empty : $" Log: {logFile}"));
+        }
+    }
+
+    private static async Task ObserveProcessAsync(Process process, string logFile)
+    {
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is not null)
+                RuntimeDiagnostics.Append(logFile, $"[backend:stdout] {e.Data}");
+        };
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is not null)
+                RuntimeDiagnostics.Append(logFile, $"[backend:stderr] {e.Data}");
+        };
+
+        try
+        {
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync().ConfigureAwait(false);
+            RuntimeDiagnostics.Append(logFile, $"Backend process exited. ExitCode={process.ExitCode}.");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException
+                                   or System.ComponentModel.Win32Exception)
+        {
+            RuntimeDiagnostics.Append(logFile, $"Process monitoring error: {ex.Message}");
+        }
+        finally
+        {
+            process.Dispose();
         }
     }
 }
