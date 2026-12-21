@@ -116,11 +116,11 @@ public partial class MainWindow : Window
         }
 
         LaunchGameButton.IsEnabled = false;
-        GameStatusText.Text = "Sending a standard Windows launch request…";
+        GameStatusText.Text = "Checking VODKA runtime and preparing GTA 6…";
 
-        var result = _launchController.Launch(_launchExecutablePath);
+        var result = _launchController.Launch(_launchExecutablePath, _gameFolderPath ?? string.Empty);
         GameStatusText.Text = result.Success
-            ? $"{result.Message} Process ID: {result.ProcessId}. Confirm that the game window appears."
+            ? $"{result.Message} Runtime process ID: {result.ProcessId}. Confirm that the game window appears."
             : result.Message;
 
         LaunchGameButton.IsEnabled = result.Success;
