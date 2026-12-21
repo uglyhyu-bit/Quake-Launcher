@@ -50,7 +50,12 @@
                                    Foreground="#AAB0BD" FontSize="11"
                                    TextWrapping="Wrap"/>
                     </Border>
-                    <Button x:Name="ScanForGameButton" Content="AUTO-DETECT GAME"\n                            Height="42" Margin="0,8,0,0"\n                            Background="#303542" Foreground="#F2F3F7"\n                            BorderThickness="0" FontWeight="SemiBold"\n                            Click="ScanForGameButton_Click"/>\n                    <Button x:Name="SelectGameButton" Content="SELECT GAME FILE"
+                    <Button x:Name="ScanForGameButton" Content="AUTO-DETECT GAME"
+                            Height="42" Margin="0,8,0,0"
+                            Background="#303542" Foreground="#F2F3F7"
+                            BorderThickness="0" FontWeight="SemiBold"
+                            Click="ScanForGameButton_Click"/>
+                    <Button x:Name="SelectGameButton" Content="SELECT GAME FILE"
                             Height="42" Margin="0,16,0,0"
                             Background="#303542" Foreground="#F2F3F7"
                             BorderThickness="0" FontWeight="SemiBold"
