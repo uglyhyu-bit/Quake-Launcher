@@ -4,65 +4,67 @@ using System.IO;
 namespace Quake.Launcher;
 
 /// <summary>
-/// Starts only the recognized executable selected by Quake's installation analysis.
-/// Uses standard Windows process creation and does not bypass platform checks.
+/// Hands GTA VI to the installed VODKA runtime. This is a compatibility bridge,
+/// not an independent Quake game runtime.
 /// </summary>
 internal sealed class LaunchController
 {
-    private static readonly HashSet<string> RecognizedExecutableNames = new(StringComparer.OrdinalIgnoreCase)
+    public LaunchResult Launch(string executablePath, string gameFolder)
     {
-        "gta6.exe",
-        "gtavi.exe",
-        "grandtheftautovi.exe",
-        "game_scarlett_master.exe"
-    };
-
-    public LaunchResult Launch(string executablePath)
-    {
-        if (string.IsNullOrWhiteSpace(executablePath))
-            return LaunchResult.Failed("No recognized game executable is available.");
-
-        string fullPath;
-        try
-        {
-            fullPath = Path.GetFullPath(executablePath);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return LaunchResult.Failed($"The detected game path is invalid: {ex.Message}");
-        }
-
-        if (!File.Exists(fullPath))
-            return LaunchResult.Failed("The detected game executable no longer exists.");
-
-        var fileName = Path.GetFileName(fullPath);
-        if (!RecognizedExecutableNames.Contains(fileName))
-            return LaunchResult.Failed("The selected file is not on Quake's recognized GTA VI executable list.");
-
-        var workingDirectory = Path.GetDirectoryName(fullPath);
-        if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory))
-            return LaunchResult.Failed("The game working directory does not exist.");
+        if (string.IsNullOrWhiteSpace(executablePath) || string.IsNullOrWhiteSpace(gameFolder))
+            return LaunchResult.Failed("Select and analyze the GTA 6 folder first.");
 
         try
         {
+            var gameExe = Path.GetFullPath(executablePath);
+            var selectedFolder = Path.GetFullPath(gameFolder);
+            if (!File.Exists(gameExe))
+                return LaunchResult.Failed("The detected game executable no longer exists.");
+
+            if (!string.Equals(Path.GetFileName(gameExe), "game_scarlett_master.exe",
+                    StringComparison.OrdinalIgnoreCase))
+                return LaunchResult.Failed("VODKA compatibility mode requires game_scarlett_master.exe.");
+
+            if (!string.Equals(Path.GetDirectoryName(gameExe), selectedFolder,
+                    StringComparison.OrdinalIgnoreCase))
+                return LaunchResult.Failed("The detected executable is not directly inside the selected game folder.");
+
+            var runtime = VodkaRuntimeLocator.Find(selectedFolder);
             var startInfo = new ProcessStartInfo
             {
-                FileName = fullPath,
-                WorkingDirectory = workingDirectory,
-                UseShellExecute = true
+                FileName = runtime.ExecutablePath,
+                WorkingDirectory = runtime.RootDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
+
+            // Do not let stale launcher state leak into this runtime session.
+            foreach (var key in startInfo.Environment.Keys
+                         .Where(key => key.StartsWith("LARP_", StringComparison.OrdinalIgnoreCase))
+                         .ToArray())
+                startInfo.Environment.Remove(key);
+
+            startInfo.Environment["LARP_LOG"] = "info";
+            startInfo.Environment["NO_COLOR"] = "1";
+            startInfo.Environment["LARP_GAME_DIR"] = selectedFolder;
+            startInfo.Environment["LARP_DATA_DIR"] = runtime.DataDirectory;
+            startInfo.Environment["LARP_CACHE_DIR"] = runtime.CacheDirectory;
+            startInfo.Environment["LARP_SHADER_REPLACE"] = runtime.ShaderReplaceDirectory;
+
+            startInfo.ArgumentList.Add("run");
+            startInfo.ArgumentList.Add(gameExe);
+            startInfo.ArgumentList.Add("--execute");
 
             var process = Process.Start(startInfo);
             return process is null
-                ? LaunchResult.Failed("Windows did not return a process handle.")
+                ? LaunchResult.Failed("Windows did not return a VODKA runtime process handle.")
                 : LaunchResult.Started(process);
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception
-                                   or InvalidOperationException
-                                   or UnauthorizedAccessException
-                                   or IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                   or ArgumentException or InvalidOperationException
+                                   or System.ComponentModel.Win32Exception or NotSupportedException)
         {
-            return LaunchResult.Failed($"Windows could not start the game: {ex.Message}");
+            return LaunchResult.Failed($"Quake could not prepare the VODKA runtime: {ex.Message}");
         }
     }
 }
