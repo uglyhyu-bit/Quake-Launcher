@@ -9,6 +9,14 @@ namespace Quake.Launcher;
 /// </summary>
 internal sealed class LaunchController
 {
+    private static readonly HashSet<string> RecognizedExecutableNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "gta6.exe",
+        "gtavi.exe",
+        "grandtheftautovi.exe",
+        "game_scarlett_master.exe"
+    };
+
     public LaunchResult Launch(string executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath))
@@ -28,8 +36,7 @@ internal sealed class LaunchController
             return LaunchResult.Failed("The detected game executable no longer exists.");
 
         var fileName = Path.GetFileName(fullPath);
-        if (!new[] { "gta6.exe", "gtavi.exe", "grandtheftautovi.exe" }
-            .Contains(fileName, StringComparer.OrdinalIgnoreCase))
+        if (!RecognizedExecutableNames.Contains(fileName))
             return LaunchResult.Failed("The selected file is not on Quake's recognized GTA VI executable list.");
 
         var workingDirectory = Path.GetDirectoryName(fullPath);
