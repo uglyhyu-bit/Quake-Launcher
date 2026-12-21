@@ -34,7 +34,7 @@ public partial class MainWindow : Window
 
             SetSelectedGameFolder(savedPath);
             AnalyzeSelectedFolder();
-            GameStatusText.Text = "Saved folder restored and analyzed.";
+            GameStatusText.Text = "Saved folder restored and Smart Discovery analysis completed.";
         }
         catch (IOException)
         {
@@ -69,7 +69,8 @@ public partial class MainWindow : Window
         _launchExecutablePath = null;
         LaunchGameButton.IsEnabled = false;
         DetectedExecutableText.Text = "Not analyzed";
-        AnalysisSummaryText.Text = "Analyzing installation structure…";
+        AnalysisSummaryText.Text = "Scanning executables, scripts, shortcuts and metadata…";
+        CandidateDetailsText.Text = "Discovery results will appear here.";
     }
 
     private void AnalyzeSelectedFolder()
@@ -81,9 +82,14 @@ public partial class MainWindow : Window
         {
             var analysis = GameDiscoveryService.AnalyzeFolder(_gameFolderPath);
             _launchExecutablePath = analysis.LaunchExecutable;
-            DetectedExecutableText.Text = _launchExecutablePath ?? "No unambiguous entry point detected";
+            DetectedExecutableText.Text = _launchExecutablePath ?? "No unambiguous direct executable detected";
             AnalysisSummaryText.Text =
-                $"Folders inspected: {analysis.DirectoryCount} • EXE files: {analysis.ExecutableCount}";
+                $"Folders: {analysis.DirectoryCount} • EXE: {analysis.ExecutableCount} • Scripts: {analysis.ScriptCount} • Shortcuts: {analysis.ShortcutCount} • Metadata: {analysis.MetadataCount}";
+
+            CandidateDetailsText.Text = analysis.Candidates.Count == 0
+                ? "No likely launch components found by filename. Configuration and manifest files were counted but not interpreted as launch instructions."
+                : string.Join(Environment.NewLine, analysis.Candidates.Select(c =>
+                    $"[{c.Type} | score {c.Score}] {Path.GetRelativePath(_gameFolderPath, c.Path)}"));
 
             LaunchGameButton.IsEnabled = analysis.CanLaunch;
             GameStatusText.Text = string.Join(Environment.NewLine, analysis.Notes);
@@ -95,6 +101,7 @@ public partial class MainWindow : Window
             LaunchGameButton.IsEnabled = false;
             DetectedExecutableText.Text = "Unavailable";
             AnalysisSummaryText.Text = "Installation analysis failed.";
+            CandidateDetailsText.Text = "No discovery results are available.";
             GameStatusText.Text = ex.Message;
         }
     }
