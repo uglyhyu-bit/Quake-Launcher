@@ -8,7 +8,7 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - Select and remember the game installation folder.
 - Discover the game executable in nested folders without requiring manual EXE selection.
 - Keep discovery separate from execution: unknown files are never started automatically.
-- Build an independent Quake runtime over time, with a compatibility backend that can be validated independently.
+- Build an independent Quake runtime over time, with compatibility backends validated independently.
 - Never claim an FPS gain without repeatable measurements.
 
 ## Technology
@@ -17,35 +17,36 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.6.0 — Runtime Host foundation
+## Current milestone: 0.7.0 — Runtime Backend Contract
 
 Implemented:
-- Accepts the common layout where the selected installation root contains a `Game` subfolder.
+- Accepts the common layout where the selected installation root contains a Game subfolder.
 - Verifies that the discovered executable remains inside the selected installation root.
-- Separates launcher-facing launch control from runtime orchestration.
-- Adds runtime preflight checks for executable files, runtime directories, shader replacement files, and writable data/cache directories.
-- Writes a timestamped diagnostic log under `%LOCALAPPDATA%\\QuakeLauncher\\Logs`.
-- Starts the current VODKA compatibility backend with a clean LARP environment and the expected run command.
+- Keeps launcher-facing launch control separate from Quake's runtime orchestration.
+- Defines the Quake-owned IRuntimeBackend contract for backend identity, configuration resolution, and process preparation.
+- Moves VODKA-specific discovery, command-line arguments, working directory, and LARP_* environment setup into VodkaRuntimeBackend.
+- Makes runtime preflight checks backend-neutral.
+- Writes timestamped diagnostic logs under %LOCALAPPDATA%\\QuakeLauncher\\Logs.
 
 Current limitations:
-- The current backend is still VODKA. This milestone creates Quake-owned orchestration and diagnostics; it is not yet an independent Xbox/Scarlett compatibility implementation.
+- VODKA remains the only implemented backend. The interface is an architectural seam, not a replacement compatibility runtime.
 - A successful process start does not prove that GTA VI initialized successfully.
-- The preflight checks only validate known files and folders. They do not prove every DLL, driver, API, or game asset is compatible.
+- Preflight checks validate known files and folders; they do not prove every DLL, driver, API, or game asset is compatible.
 - No FPS improvement is claimed until repeatable in-game measurements show one.
 
 ## Independent Quake Runtime roadmap
 
-1. Runtime contract and diagnostics: structured configuration, validation, logs, exit codes and crash reports.
-2. Runtime backend interface: isolate compatibility backends behind a stable Quake-owned contract.
-3. Compatibility implementation: research and implement the required Xbox/Scarlett-facing APIs and graphics translation layers.
-4. Shader and graphics pipeline: build and validate shader handling, pipeline cache and supported upscaling integrations.
-5. Conformance testing: compare startup, correctness, stability and measured frame-time results against a known baseline.
+1. Runtime contract and diagnostics — implemented initial contract and preflight logging.
+2. Backend isolation — implemented IRuntimeBackend and the VODKA adapter.
+3. Independent compatibility core — research and implement the required Xbox/Scarlett-facing APIs and graphics translation layers.
+4. Shader and graphics pipeline — build and validate shader handling, pipeline cache, and supported upscaling integrations.
+5. Conformance testing — compare startup, correctness, stability, and measured frame-time results against a known baseline.
 
-VODKA is GPL-3.0 licensed. Any code copied or adapted from it must retain the required notices and comply with the GPL-3.0 terms. A clean-room implementation can use documented behavior and independently written code, but it still needs substantial compatibility engineering.
+VODKA is GPL-3.0 licensed. Any code copied or adapted from it must retain the required notices and comply with the GPL-3.0 terms. Quake's new backend contract and adapter are written as Quake-owned code; this does not imply that the compatibility implementation already exists.
 
 ## Build
 
-Open `src/Quake.Launcher/Quake.Launcher.csproj` in Visual Studio 2022 with the .NET desktop development workload, or run:
+Open src/Quake.Launcher/Quake.Launcher.csproj in Visual Studio 2022 with the .NET desktop development workload, or run:
 
 ```powershell
 dotnet publish src/Quake.Launcher/Quake.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
