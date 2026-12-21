@@ -32,7 +32,7 @@ public partial class MainWindow : Window
                 return;
 
             SetSelectedGame(savedPath);
-            GameStatusText.Text = "Previously selected game file restored.";
+            GameStatusText.Text = "Previously selected game location restored.";
         }
         catch (IOException)
         {
@@ -54,7 +54,7 @@ public partial class MainWindow : Window
             var foundPath = GameDiscoveryService.FindGameExecutable();
             if (foundPath is null)
             {
-                GameStatusText.Text = "Game not found automatically. Select its EXE manually.";
+                GameStatusText.Text = "Game not found automatically. Select its installation folder.";
                 return;
             }
 
@@ -70,19 +70,33 @@ public partial class MainWindow : Window
 
     private void SelectGameButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
+        var dialog = new OpenFolderDialog
         {
-            Title = "Select the GTA 6 game executable",
-            Filter = "Application files (*.exe)|*.exe",
-            CheckFileExists = true,
+            Title = "Select the GTA 6 installation folder",
             Multiselect = false
         };
 
         if (dialog.ShowDialog(this) != true)
             return;
 
-        SetSelectedGame(dialog.FileName);
-        SaveGamePath(dialog.FileName);
+        GameStatusText.Text = "Searching the selected folder for the game...";
+        var executablePath = GameDiscoveryService.FindGameExecutableInFolder(dialog.FolderName);
+
+        if (executablePath is null)
+        {
+            GameStatusText.Text = "No GTA-named executable was found in that folder. Select the main game installation folder.";
+            MessageBox.Show(
+                this,
+                "Quake could not find a GTA-named .exe in the selected folder or its subfolders. Make sure you selected the actual game installation folder.",
+                "Game executable not found",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        SetSelectedGame(executablePath);
+        SaveGamePath(executablePath);
+        GameStatusText.Text = "Game folder scanned. Executable found and location saved.";
     }
 
     private void SaveGamePath(string path)
@@ -91,7 +105,6 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
             File.WriteAllText(_settingsPath, path);
-            GameStatusText.Text = "Game location saved.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -111,7 +124,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_gameExecutablePath) ||
             !File.Exists(_gameExecutablePath))
         {
-            GameStatusText.Text = "Select a valid game executable first.";
+            GameStatusText.Text = "Select a valid game installation folder first.";
             LaunchGameButton.IsEnabled = false;
             return;
         }
