@@ -13,6 +13,7 @@ internal sealed record RuntimePreflightReport(IReadOnlyList<RuntimeDiagnostic> D
 
 internal static class RuntimeDiagnostics
 {
+    private static readonly object LogLock = new();
     public static RuntimePreflightReport Check(string gameExecutable, RuntimeBackendConfiguration backend)
     {
         var items = new List<RuntimeDiagnostic>();
@@ -32,9 +33,12 @@ internal static class RuntimeDiagnostics
 
     public static void Append(string logFile, string message)
     {
-        try { File.AppendAllText(logFile, $"[{DateTimeOffset.Now:O}] {message}{Environment.NewLine}", Encoding.UTF8); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        lock (LogLock)
+        {
+            try { File.AppendAllText(logFile, $"[{DateTimeOffset.Now:O}] {message}{Environment.NewLine}", Encoding.UTF8); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static void CheckFile(string path, string code, string label, ICollection<RuntimeDiagnostic> items) =>
