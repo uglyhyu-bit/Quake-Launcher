@@ -2,86 +2,96 @@ using System.IO;
 
 namespace Quake.Launcher;
 
+internal sealed record GameInstallationAnalysis(
+    string FolderPath,
+    IReadOnlyList<string> RecognizedExecutables,
+    int ExecutableCount,
+    int DirectoryCount,
+    IReadOnlyList<string> Notes)
+{
+    public bool CanLaunch => RecognizedExecutables.Count == 1;
+    public string? LaunchExecutable => CanLaunch ? RecognizedExecutables[0] : null;
+}
+
 internal static class GameDiscoveryService
 {
-    private static readonly string[] KnownRoots =
+    // Only well-known GTA VI executable names are eligible for automatic launch.
+    // Unknown EXEs, installers, uninstallers and third-party loaders are never started.
+    private static readonly HashSet<string> RecognizedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        @"C:\Program Files (x86)\Steam\steamapps\common",
-        @"C:\Program Files\Steam\steamapps\common",
-        @"D:\SteamLibrary\steamapps\common",
-        @"D:\Steam\steamapps\common",
-        @"C:\Program Files\Rockstar Games",
-        @"C:\Games",
-        @"D:\Games"
+        "gta6.exe",
+        "gtavi.exe",
+        "grandtheftautovi.exe"
     };
 
-    public static string? FindGameExecutable()
+    private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
-        foreach (var root in KnownRoots)
+        "redist", "redistributables", "directx", "vcredist", "support",
+        "crashreporter", "crashes", "screenshots", "mods"
+    };
+
+    public static GameInstallationAnalysis AnalyzeFolder(string folderPath)
+    {
+        if (string.IsNullOrWhiteSpace(folderPath))
+            throw new ArgumentException("A game folder must be selected.", nameof(folderPath));
+
+        var fullPath = Path.GetFullPath(folderPath);
+        if (!Directory.Exists(fullPath))
+            throw new DirectoryNotFoundException("The selected game folder does not exist.");
+
+        var recognized = new List<string>();
+        var notes = new List<string>();
+        var executableCount = 0;
+        var directoryCount = 0;
+        var pending = new Stack<string>();
+        pending.Push(fullPath);
+
+        while (pending.Count > 0)
         {
-            if (!Directory.Exists(root))
-                continue;
+            var current = pending.Pop();
+            directoryCount++;
 
             try
             {
-                foreach (var directory in Directory.EnumerateDirectories(root))
+                foreach (var file in Directory.EnumerateFiles(current, "*.exe", SearchOption.TopDirectoryOnly))
                 {
-                    if (!LooksLikeGameFolder(Path.GetFileName(directory)))
-                        continue;
-
-                    var match = FindGameExecutableInFolder(directory);
-                    if (match is not null)
-                        return match;
+                    executableCount++;
+                    if (RecognizedNames.Contains(Path.GetFileName(file)))
+                        recognized.Add(Path.GetFullPath(file));
                 }
 
-                if (LooksLikeGameFolder(Path.GetFileName(root)))
+                foreach (var child in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
                 {
-                    var match = FindGameExecutableInFolder(root);
-                    if (match is not null)
-                        return match;
+                    var name = Path.GetFileName(child);
+                    if (IgnoredDirectories.Contains(name))
+                        continue;
+                    pending.Push(child);
                 }
             }
-            catch (UnauthorizedAccessException) { }
-            catch (IOException) { }
+            catch (UnauthorizedAccessException)
+            {
+                notes.Add($"Access denied while inspecting: {current}");
+            }
+            catch (IOException ex)
+            {
+                notes.Add($"Could not inspect {current}: {ex.Message}");
+            }
         }
 
-        return null;
-    }
+        recognized = recognized.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    public static string? FindGameExecutableInFolder(string directory)
-    {
-        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
-            return null;
+        if (recognized.Count == 0)
+            notes.Add("No recognized GTA VI executable was found. No file will be launched automatically.");
+        else if (recognized.Count > 1)
+            notes.Add("More than one recognized executable was found. Automatic launch is disabled to avoid choosing the wrong file.");
+        else
+            notes.Add("One recognized GTA VI executable was found. Quake can send a standard Windows launch request.");
 
-        try
-        {
-            var candidates = Directory
-                .EnumerateFiles(directory, "*.exe", SearchOption.AllDirectories)
-                .Where(file =>
-                {
-                    var name = Path.GetFileNameWithoutExtension(file);
-                    return name.Contains("gta", StringComparison.OrdinalIgnoreCase)
-                        || name.Contains("grandtheftauto", StringComparison.OrdinalIgnoreCase);
-                })
-                .OrderBy(file => Path.GetFileNameWithoutExtension(file)
-                    .Contains("grandtheftauto", StringComparison.OrdinalIgnoreCase) ? 0 : 1);
-
-            return candidates.FirstOrDefault();
-        }
-        catch (UnauthorizedAccessException) { }
-        catch (IOException) { }
-
-        return null;
-    }
-
-    private static bool LooksLikeGameFolder(string name)
-    {
-        var normalized = name.Replace(" ", "", StringComparison.Ordinal)
-                             .Replace("_", "", StringComparison.Ordinal)
-                             .Replace("-", "", StringComparison.Ordinal);
-
-        return normalized.Contains("grandtheftauto", StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("gtavi", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("gta6", StringComparison.OrdinalIgnoreCase);
+        return new GameInstallationAnalysis(
+            fullPath,
+            recognized,
+            executableCount,
+            directoryCount,
+            notes);
     }
 }
