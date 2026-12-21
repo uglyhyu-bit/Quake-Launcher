@@ -8,7 +8,7 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - Select and remember the game installation folder.
 - Use Smart Discovery to inventory likely launch components and supporting metadata.
 - Keep discovery separate from execution: unknown files are never started automatically.
-- Launch a uniquely recognized GTA VI executable through the standard Windows process API.
+- Launch GTA VI through a validated VODKA runtime installation in compatibility mode.
 - Never claim an FPS gain without repeatable measurements.
 
 ## Technology
@@ -17,23 +17,21 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.4.1 — Quake Smart Discovery
+## Current milestone: 0.5.0 — VODKA Runtime Bridge
 
 Implemented:
-- Folder selection and persistence in the current Windows user profile.
-- Recursive inventory of EXE files, BAT/CMD scripts, LNK/URL shortcuts and common configuration/manifest files.
-- Candidate ranking based on filenames and relative folder names (GTA, game, launcher, start, play, client and bootstrap terms).
-- Candidate list with file type, heuristic score and relative path.
-- Summary counts for inspected folders, executables, scripts, shortcuts and metadata.
-- Direct launch remains enabled only when exactly one explicitly recognized GTA VI executable is found.
+- Finds VODKA under the current Windows user's LocalAppData\VODKA directory.
+- Reads the VODKA launcher configuration to locate its runtime and support directories.
+- Validates the runtime executable, selected game executable and shader-replace directory.
+- Starts the runtime using VODKA's Windows play command shape: `vodka.exe run <game_scarlett_master.exe> --execute`.
+- Prepares the core LARP environment paths for the selected game, data, cache and shader replacement directories.
+- Keeps Smart Discovery separate from runtime execution.
 
-Safety and current limitations:
-- Candidate scores are heuristic hints, not proof that a file is the correct entry point.
-- Scripts, shortcuts, unknown executables and metadata are inventoried only; Quake does not execute them or follow their targets automatically.
-- Configuration and manifest files are counted but are not yet parsed to reconstruct custom launcher hand-off behavior.
-- This build does not reproduce VODKA's undocumented launch behavior.
-- It does not bypass platform authentication/licensing or modify game files.
-- A successful process-start request is not proof that the game fully loaded; local testing is required.
+Important limitations:
+- This is a compatibility bridge and still depends on an installed VODKA runtime. It is not an independent Quake runtime.
+- The bridge currently prepares the core paths only; it does not yet expose or reproduce all VODKA graphics settings, runtime installation, shader preparation or hardware-specific behavior.
+- A successful runtime process start does not prove that GTA VI loaded successfully.
+- No FPS improvement is claimed until repeatable in-game measurements show one.
 
 ## Build
 
@@ -42,4 +40,3 @@ Open `src/Quake.Launcher/Quake.Launcher.csproj` in Visual Studio 2022 with the .
 ```powershell
 dotnet publish src/Quake.Launcher/Quake.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
 ```
-
