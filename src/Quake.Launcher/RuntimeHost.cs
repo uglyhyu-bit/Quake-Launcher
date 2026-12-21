@@ -45,9 +45,10 @@ internal sealed class RuntimeHost
                 return LaunchResult.Failed($"Windows did not return a runtime process handle. Log: {logFile}");
             }
 
-            RuntimeDiagnostics.Append(logFile, $"Backend process started. PID={process.Id}.");
+            var processId = process.Id;
+            RuntimeDiagnostics.Append(logFile, $"Backend process started. PID={processId}.");
             _ = ObserveProcessAsync(process, logFile);
-            return LaunchResult.Started(process, logFile);
+            return LaunchResult.Started(processId, logFile);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                                    or ArgumentException or InvalidOperationException
