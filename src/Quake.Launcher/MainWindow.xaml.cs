@@ -7,11 +7,41 @@ namespace Quake.Launcher;
 
 public partial class MainWindow : Window
 {
+    private readonly string _settingsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "QuakeLauncher",
+        "game-path.txt");
+
     private string? _gameExecutablePath;
 
     public MainWindow()
     {
         InitializeComponent();
+        RestoreGamePath();
+    }
+
+    private void RestoreGamePath()
+    {
+        try
+        {
+            if (!File.Exists(_settingsPath))
+                return;
+
+            var savedPath = File.ReadAllText(_settingsPath).Trim();
+            if (string.IsNullOrWhiteSpace(savedPath) || !File.Exists(savedPath))
+                return;
+
+            SetSelectedGame(savedPath);
+            GameStatusText.Text = "Previously selected game file restored.";
+        }
+        catch (IOException)
+        {
+            GameStatusText.Text = "Could not read the saved game location.";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            GameStatusText.Text = "Access to saved game location was denied.";
+        }
     }
 
     private void SelectGameButton_Click(object sender, RoutedEventArgs e)
@@ -27,9 +57,24 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true)
             return;
 
-        _gameExecutablePath = dialog.FileName;
-        GamePathText.Text = _gameExecutablePath;
-        GameStatusText.Text = "Game file selected. Ready to launch.";
+        SetSelectedGame(dialog.FileName);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
+            File.WriteAllText(_settingsPath, _gameExecutablePath);
+            GameStatusText.Text = "Game file selected and saved for next time.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            GameStatusText.Text = "Game selected, but its location could not be saved.";
+        }
+    }
+
+    private void SetSelectedGame(string path)
+    {
+        _gameExecutablePath = path;
+        GamePathText.Text = path;
         LaunchGameButton.IsEnabled = true;
     }
 
