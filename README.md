@@ -17,26 +17,26 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.5.1 — Runtime Bridge Path Fix
+## Current milestone: 0.6.0 — Runtime Host foundation
 
 Implemented:
 - Accepts the common layout where the selected installation root contains a `Game` subfolder.
 - Verifies that the discovered executable remains inside the selected installation root.
-- Passes the executable's containing directory as `LARP_GAME_DIR`, matching the runtime's expected directory semantics.
-- Keeps the selected installation root separate from the actual game directory.
-- Starts the configured compatibility runtime with the validated game executable.
+- Separates launcher-facing launch control from runtime orchestration.
+- Adds runtime preflight checks for executable files, runtime directories, shader replacement files, and writable data/cache directories.
+- Writes a timestamped diagnostic log under `%LOCALAPPDATA%\\QuakeLauncher\\Logs`.
+- Starts the current VODKA compatibility backend with a clean LARP environment and the expected run command.
 
-Current limitation:
-- The compatibility backend is still the installed VODKA runtime. Quake does not yet contain an independent Xbox compatibility/runtime implementation.
-- A process-start success does not prove that the game initialized successfully.
+Current limitations:
+- The current backend is still VODKA. This milestone creates Quake-owned orchestration and diagnostics; it is not yet an independent Xbox/Scarlett compatibility implementation.
+- A successful process start does not prove that GTA VI initialized successfully.
+- The preflight checks only validate known files and folders. They do not prove every DLL, driver, API, or game asset is compatible.
 - No FPS improvement is claimed until repeatable in-game measurements show one.
 
 ## Independent Quake Runtime roadmap
 
-The long-term goal is to replace the external backend with Quake-owned components. This is a separate engineering project, not a rename of the current bridge:
-
 1. Runtime contract and diagnostics: structured configuration, validation, logs, exit codes and crash reports.
-2. Runtime host: controlled process lifecycle, environment construction, cache/data directories and dependency checks.
+2. Runtime backend interface: isolate compatibility backends behind a stable Quake-owned contract.
 3. Compatibility implementation: research and implement the required Xbox/Scarlett-facing APIs and graphics translation layers.
 4. Shader and graphics pipeline: build and validate shader handling, pipeline cache and supported upscaling integrations.
 5. Conformance testing: compare startup, correctness, stability and measured frame-time results against a known baseline.
