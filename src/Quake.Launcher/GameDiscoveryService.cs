@@ -24,7 +24,7 @@ internal static class GameDiscoveryService
 {
     private static readonly HashSet<string> RecognizedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "gta6.exe", "gtavi.exe", "grandtheftautovi.exe"
+        "gta6.exe", "gtavi.exe", "grandtheftautovi.exe", "game_scarlett_master.exe"
     };
 
     private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
@@ -91,7 +91,7 @@ internal static class GameDiscoveryService
 
                         if (isKnownGameExe || score >= 20)
                             candidates.Add(new LaunchCandidate(fullFilePath, "EXE", isKnownGameExe ? 100 : score,
-                                isKnownGameExe ? "Known GTA VI executable name" : "Name/path resembles a game or launcher component"));
+                                isKnownGameExe ? "Recognized GTA VI game executable name" : "Name/path resembles a game or launcher component"));
                     }
                     else if (ScriptExtensions.Contains(extension))
                     {
@@ -141,11 +141,11 @@ internal static class GameDiscoveryService
             .ToList();
 
         if (recognized.Count == 0)
-            notes.Add("No known GTA VI executable name was found. Smart Discovery lists possible launch components, but will not run unknown files.");
+            notes.Add("No recognized GTA VI game executable name was found. Smart Discovery lists possible launch components, but will not run unknown files.");
         else if (recognized.Count > 1)
-            notes.Add("Multiple known GTA VI executable names were found. Direct launch is disabled until the entry point is unambiguous.");
+            notes.Add("Multiple recognized GTA VI executable names were found. Direct launch is disabled until the entry point is unambiguous.");
         else
-            notes.Add("One known GTA VI executable was found. Only this recognized executable is currently eligible for direct launch.");
+            notes.Add("One recognized GTA VI game executable was found. Only this executable is eligible for direct launch.");
 
         notes.Add("Scripts, shortcuts and unknown executables are inventory-only. Quake does not execute them automatically.");
 
