@@ -44,6 +44,30 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ScanForGameButton_Click(object sender, RoutedEventArgs e)
+    {
+        GameStatusText.Text = "Searching common game folders...";
+        ScanForGameButton.IsEnabled = false;
+
+        try
+        {
+            var foundPath = GameDiscoveryService.FindGameExecutable();
+            if (foundPath is null)
+            {
+                GameStatusText.Text = "Game not found automatically. Select its EXE manually.";
+                return;
+            }
+
+            SetSelectedGame(foundPath);
+            SaveGamePath(foundPath);
+            GameStatusText.Text = "Possible game executable found. Verify before launching.";
+        }
+        finally
+        {
+            ScanForGameButton.IsEnabled = true;
+        }
+    }
+
     private void SelectGameButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -58,12 +82,16 @@ public partial class MainWindow : Window
             return;
 
         SetSelectedGame(dialog.FileName);
+        SaveGamePath(dialog.FileName);
+    }
 
+    private void SaveGamePath(string path)
+    {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_settingsPath)!);
-            File.WriteAllText(_settingsPath, _gameExecutablePath);
-            GameStatusText.Text = "Game file selected and saved for next time.";
+            File.WriteAllText(_settingsPath, path);
+            GameStatusText.Text = "Game location saved.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
