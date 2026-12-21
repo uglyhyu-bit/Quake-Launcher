@@ -13,20 +13,20 @@ internal sealed record RuntimePreflightReport(IReadOnlyList<RuntimeDiagnostic> D
 
 internal static class RuntimeDiagnostics
 {
-    public static RuntimePreflightReport Check(string gameExecutable, VodkaRuntime runtime)
+    public static RuntimePreflightReport Check(string gameExecutable, RuntimeBackendConfiguration backend)
     {
         var items = new List<RuntimeDiagnostic>();
         var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuakeLauncher", "Logs");
         Directory.CreateDirectory(logDirectory);
         var logFile = Path.Combine(logDirectory, $"runtime-{DateTime.Now:yyyyMMdd-HHmmss}.log");
 
-        CheckFile(runtime.ExecutablePath, "RUNTIME_EXE", "Compatibility runtime executable", items);
+        CheckFile(backend.ExecutablePath, "BACKEND_EXE", "Compatibility backend executable", items);
         CheckFile(gameExecutable, "GAME_EXE", "GTA 6 executable", items);
-        CheckDirectory(runtime.RootDirectory, "RUNTIME_ROOT", "Runtime directory", items);
-        CheckDirectory(runtime.ShaderReplaceDirectory, "SHADER_REPLACE", "Shader replacement directory", items);
-        CheckWritableDirectory(runtime.DataDirectory, "DATA_DIR", "Runtime data directory", items);
-        CheckWritableDirectory(runtime.CacheDirectory, "CACHE_DIR", "Runtime cache directory", items);
-        WriteLog(logFile, gameExecutable, runtime, items);
+        CheckDirectory(backend.RootDirectory, "BACKEND_ROOT", "Backend directory", items);
+        CheckDirectory(backend.ShaderReplaceDirectory, "SHADER_REPLACE", "Shader replacement directory", items);
+        CheckWritableDirectory(backend.DataDirectory, "DATA_DIR", "Runtime data directory", items);
+        CheckWritableDirectory(backend.CacheDirectory, "CACHE_DIR", "Runtime cache directory", items);
+        WriteLog(logFile, gameExecutable, backend, items);
         return new RuntimePreflightReport(items, logFile);
     }
 
@@ -63,19 +63,19 @@ internal static class RuntimeDiagnostics
         }
     }
 
-    private static void WriteLog(string path, string gameExecutable, VodkaRuntime runtime, IEnumerable<RuntimeDiagnostic> items)
+    private static void WriteLog(string path, string gameExecutable, RuntimeBackendConfiguration backend, IEnumerable<RuntimeDiagnostic> items)
     {
         var lines = new List<string>
         {
             "QUAKE RUNTIME PREFLIGHT",
             $"Timestamp: {DateTimeOffset.Now:O}",
+            $"Backend: {backend.ExecutablePath}",
+            $"Backend root: {backend.RootDirectory}",
             $"Game executable: {gameExecutable}",
-            $"Backend executable: {runtime.ExecutablePath}",
-            $"Backend root: {runtime.RootDirectory}",
-            $"Game directory: {Path.GetDirectoryName(gameExecutable)}",
-            $"Data directory: {runtime.DataDirectory}",
-            $"Cache directory: {runtime.CacheDirectory}",
-            $"Shader replacement: {runtime.ShaderReplaceDirectory}",
+            $"Game directory: {backend.GameDirectory}",
+            $"Data directory: {backend.DataDirectory}",
+            $"Cache directory: {backend.CacheDirectory}",
+            $"Shader replacement: {backend.ShaderReplaceDirectory}",
             "",
             "CHECKS:"
         };
