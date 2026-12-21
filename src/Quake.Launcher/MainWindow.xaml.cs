@@ -12,6 +12,8 @@ public partial class MainWindow : Window
         "game-path.txt");
 
     private string? _gameFolderPath;
+    private string? _launchExecutablePath;
+    private readonly LaunchController _launchController = new();
 
     public MainWindow()
     {
@@ -31,7 +33,7 @@ public partial class MainWindow : Window
                 return;
 
             SetSelectedGameFolder(savedPath);
-            GameStatusText.Text = "Previously selected game folder restored.";
+            GameStatusText.Text = "Saved folder restored. Installation analysis is ready.";
         }
         catch (IOException)
         {
@@ -56,7 +58,64 @@ public partial class MainWindow : Window
 
         SetSelectedGameFolder(dialog.FolderName);
         SaveGameFolder(dialog.FolderName);
-        GameStatusText.Text = "Game folder selected and saved.";
+        AnalyzeSelectedFolder();
+    }
+
+    private void SetSelectedGameFolder(string path)
+    {
+        _gameFolderPath = path;
+        GamePathText.Text = path;
+        _launchExecutablePath = null;
+        LaunchGameButton.IsEnabled = false;
+        DetectedExecutableText.Text = "Not analyzed";
+        AnalysisSummaryText.Text = "Analyzing installation structure…";
+    }
+
+    private void AnalyzeSelectedFolder()
+    {
+        if (string.IsNullOrWhiteSpace(_gameFolderPath))
+            return;
+
+        try
+        {
+            var analysis = GameDiscoveryService.AnalyzeFolder(_gameFolderPath);
+            _launchExecutablePath = analysis.LaunchExecutable;
+            DetectedExecutableText.Text = _launchExecutablePath ?? "No unambiguous entry point detected";
+            AnalysisSummaryText.Text =
+                $"Folders inspected: {analysis.DirectoryCount} • EXE files: {analysis.ExecutableCount}";
+
+            LaunchGameButton.IsEnabled = analysis.CanLaunch;
+            GameStatusText.Text = string.Join(Environment.NewLine, analysis.Notes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                   or ArgumentException or NotSupportedException)
+        {
+            _launchExecutablePath = null;
+            LaunchGameButton.IsEnabled = false;
+            DetectedExecutableText.Text = "Unavailable";
+            AnalysisSummaryText.Text = "Installation analysis failed.";
+            GameStatusText.Text = ex.Message;
+        }
+    }
+
+    private void LaunchGameButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_launchExecutablePath))
+        {
+            GameStatusText.Text = "Run installation analysis before launching.";
+            LaunchGameButton.IsEnabled = false;
+            return;
+        }
+
+        LaunchGameButton.IsEnabled = false;
+        GameStatusText.Text = "Sending a standard Windows launch request…";
+
+        var result = _launchController.Launch(_launchExecutablePath);
+        GameStatusText.Text = result.Success
+            ? $"{result.Message} Process ID: {result.ProcessId}. Confirm that the game window appears."
+            : result.Message;
+
+        LaunchGameButton.IsEnabled = result.Success;
     }
 
     private void SaveGameFolder(string path)
@@ -68,14 +127,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            GameStatusText.Text = "Game folder selected, but its location could not be saved.";
+            GameStatusText.Text = "Folder selected, but Quake could not save its location.";
         }
-    }
-
-    private void SetSelectedGameFolder(string path)
-    {
-        _gameFolderPath = path;
-        GamePathText.Text = path;
-        LaunchGameButton.IsEnabled = false;
     }
 }
