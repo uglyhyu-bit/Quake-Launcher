@@ -1,4 +1,3 @@
-using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 
@@ -11,8 +10,7 @@ public partial class MainWindow : Window
         "QuakeLauncher",
         "game-path.txt");
 
-    private string? _gameExecutablePath;
-    private readonly LaunchController _launchController = new();
+    private string? _gameFolderPath;
 
     public MainWindow()
     {
@@ -28,43 +26,19 @@ public partial class MainWindow : Window
                 return;
 
             var savedPath = File.ReadAllText(_settingsPath).Trim();
-            if (string.IsNullOrWhiteSpace(savedPath) || !File.Exists(savedPath))
+            if (string.IsNullOrWhiteSpace(savedPath) || !Directory.Exists(savedPath))
                 return;
 
-            SetSelectedGame(savedPath);
-            GameStatusText.Text = "Previously selected game location restored.";
+            SetSelectedGameFolder(savedPath);
+            GameStatusText.Text = "Previously selected game folder restored.";
         }
         catch (IOException)
         {
-            GameStatusText.Text = "Could not read the saved game location.";
+            GameStatusText.Text = "Could not read the saved game folder.";
         }
         catch (UnauthorizedAccessException)
         {
-            GameStatusText.Text = "Access to saved game location was denied.";
-        }
-    }
-
-    private void ScanForGameButton_Click(object sender, RoutedEventArgs e)
-    {
-        GameStatusText.Text = "Searching common game folders...";
-        ScanForGameButton.IsEnabled = false;
-
-        try
-        {
-            var foundPath = GameDiscoveryService.FindGameExecutable();
-            if (foundPath is null)
-            {
-                GameStatusText.Text = "Game not found automatically. Select its installation folder.";
-                return;
-            }
-
-            SetSelectedGame(foundPath);
-            SaveGamePath(foundPath);
-            GameStatusText.Text = "Possible game executable found. Verify before launching.";
-        }
-        finally
-        {
-            ScanForGameButton.IsEnabled = true;
+            GameStatusText.Text = "Access to saved game folder was denied.";
         }
     }
 
@@ -79,27 +53,12 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) != true)
             return;
 
-        GameStatusText.Text = "Searching the selected folder for the game...";
-        var executablePath = GameDiscoveryService.FindGameExecutableInFolder(dialog.FolderName);
-
-        if (executablePath is null)
-        {
-            GameStatusText.Text = "No GTA-named executable was found in that folder. Select the main game installation folder.";
-            MessageBox.Show(
-                this,
-                "Quake could not find a GTA-named .exe in the selected folder or its subfolders. Make sure you selected the actual game installation folder.",
-                "Game executable not found",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
-        SetSelectedGame(executablePath);
-        SaveGamePath(executablePath);
-        GameStatusText.Text = "Game folder scanned. Executable found and location saved.";
+        SetSelectedGameFolder(dialog.FolderName);
+        SaveGameFolder(dialog.FolderName);
+        GameStatusText.Text = "Game folder selected and saved.";
     }
 
-    private void SaveGamePath(string path)
+    private void SaveGameFolder(string path)
     {
         try
         {
@@ -108,39 +67,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            GameStatusText.Text = "Game selected, but its location could not be saved.";
+            GameStatusText.Text = "Game folder selected, but its location could not be saved.";
         }
     }
 
-    private void SetSelectedGame(string path)
+    private void SetSelectedGameFolder(string path)
     {
-        _gameExecutablePath = path;
+        _gameFolderPath = path;
         GamePathText.Text = path;
-        LaunchGameButton.IsEnabled = true;
-    }
-
-    private void LaunchGameButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(_gameExecutablePath) ||
-            !File.Exists(_gameExecutablePath))
-        {
-            GameStatusText.Text = "Select a valid game installation folder first.";
-            LaunchGameButton.IsEnabled = false;
-            return;
-        }
-
-        var profile = new LaunchProfile(_gameExecutablePath);
-        var result = _launchController.Launch(profile);
-
-        GameStatusText.Text = result.Message;
-        if (!result.Success)
-        {
-            MessageBox.Show(
-                this,
-                result.Message,
-                "Quake Launcher",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
+        LaunchGameButton.IsEnabled = false;
     }
 }
