@@ -33,7 +33,8 @@ public partial class MainWindow : Window
                 return;
 
             SetSelectedGameFolder(savedPath);
-            GameStatusText.Text = "Saved folder restored. Installation analysis is ready.";
+            AnalyzeSelectedFolder();
+            GameStatusText.Text = "Saved folder restored and analyzed.";
         }
         catch (IOException)
         {
