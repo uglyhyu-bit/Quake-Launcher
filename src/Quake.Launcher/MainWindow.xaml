@@ -24,7 +24,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.1.3" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="VERSION 0.2.0" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
