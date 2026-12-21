@@ -1,5 +1,4 @@
 using Microsoft.Win32;
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -13,6 +12,7 @@ public partial class MainWindow : Window
         "game-path.txt");
 
     private string? _gameExecutablePath;
+    private readonly LaunchController _launchController = new();
 
     public MainWindow()
     {
@@ -116,24 +116,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        try
-        {
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = _gameExecutablePath,
-                WorkingDirectory = Path.GetDirectoryName(_gameExecutablePath)!,
-                UseShellExecute = true
-            };
+        var profile = new LaunchProfile(_gameExecutablePath);
+        var result = _launchController.Launch(profile);
 
-            Process.Start(startInfo);
-            GameStatusText.Text = "Launch request sent to Windows.";
-        }
-        catch (Exception ex)
+        GameStatusText.Text = result.Message;
+        if (!result.Success)
         {
-            GameStatusText.Text = "Could not start the selected file.";
             MessageBox.Show(
                 this,
-                $"Windows could not start the selected file.\n\n{ex.Message}",
+                result.Message,
                 "Quake Launcher",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
