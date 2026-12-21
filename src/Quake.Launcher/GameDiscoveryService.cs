@@ -2,32 +2,50 @@ using System.IO;
 
 namespace Quake.Launcher;
 
+internal sealed record LaunchCandidate(string Path, string Type, int Score, string Reason);
+
 internal sealed record GameInstallationAnalysis(
     string FolderPath,
     IReadOnlyList<string> RecognizedExecutables,
+    IReadOnlyList<LaunchCandidate> Candidates,
     int ExecutableCount,
+    int ScriptCount,
+    int ShortcutCount,
+    int MetadataCount,
     int DirectoryCount,
     IReadOnlyList<string> Notes)
 {
+    // Only a uniquely identified GTA executable is currently eligible for direct launch.
     public bool CanLaunch => RecognizedExecutables.Count == 1;
     public string? LaunchExecutable => CanLaunch ? RecognizedExecutables[0] : null;
 }
 
 internal static class GameDiscoveryService
 {
-    // Only well-known GTA VI executable names are eligible for automatic launch.
-    // Unknown EXEs, installers, uninstallers and third-party loaders are never started.
     private static readonly HashSet<string> RecognizedNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "gta6.exe",
-        "gtavi.exe",
-        "grandtheftautovi.exe"
+        "gta6.exe", "gtavi.exe", "grandtheftautovi.exe"
     };
 
     private static readonly HashSet<string> IgnoredDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
         "redist", "redistributables", "directx", "vcredist", "support",
         "crashreporter", "crashes", "screenshots", "mods"
+    };
+
+    private static readonly HashSet<string> ScriptExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".bat", ".cmd"
+    };
+
+    private static readonly HashSet<string> ShortcutExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".lnk", ".url"
+    };
+
+    private static readonly HashSet<string> MetadataExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".ini", ".json", ".xml", ".vdf", ".manifest", ".config", ".toml"
     };
 
     public static GameInstallationAnalysis AnalyzeFolder(string folderPath)
@@ -40,8 +58,12 @@ internal static class GameDiscoveryService
             throw new DirectoryNotFoundException("The selected game folder does not exist.");
 
         var recognized = new List<string>();
+        var candidates = new List<LaunchCandidate>();
         var notes = new List<string>();
         var executableCount = 0;
+        var scriptCount = 0;
+        var shortcutCount = 0;
+        var metadataCount = 0;
         var directoryCount = 0;
         var pending = new Stack<string>();
         pending.Push(fullPath);
@@ -53,19 +75,50 @@ internal static class GameDiscoveryService
 
             try
             {
-                foreach (var file in Directory.EnumerateFiles(current, "*.exe", SearchOption.TopDirectoryOnly))
+                foreach (var file in Directory.EnumerateFiles(current, "*", SearchOption.TopDirectoryOnly))
                 {
-                    executableCount++;
-                    if (RecognizedNames.Contains(Path.GetFileName(file)))
-                        recognized.Add(Path.GetFullPath(file));
+                    var extension = Path.GetExtension(file);
+                    var name = Path.GetFileName(file);
+                    var fullFilePath = Path.GetFullPath(file);
+
+                    if (extension.Equals(".exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        executableCount++;
+                        var isKnownGameExe = RecognizedNames.Contains(name);
+                        var score = ScoreName(name, current, fullPath, isKnownGameExe);
+                        if (isKnownGameExe)
+                            recognized.Add(fullFilePath);
+
+                        if (isKnownGameExe || score >= 20)
+                            candidates.Add(new LaunchCandidate(fullFilePath, "EXE", isKnownGameExe ? 100 : score,
+                                isKnownGameExe ? "Known GTA VI executable name" : "Name/path resembles a game or launcher component"));
+                    }
+                    else if (ScriptExtensions.Contains(extension))
+                    {
+                        scriptCount++;
+                        var score = ScoreName(name, current, fullPath, false);
+                        if (score >= 20)
+                            candidates.Add(new LaunchCandidate(fullFilePath, extension.TrimStart('.').ToUpperInvariant(),
+                                score, "Potential startup script; inspected as metadata only"));
+                    }
+                    else if (ShortcutExtensions.Contains(extension))
+                    {
+                        shortcutCount++;
+                        var score = ScoreName(name, current, fullPath, false);
+                        if (score >= 10)
+                            candidates.Add(new LaunchCandidate(fullFilePath, extension.TrimStart('.').ToUpperInvariant(),
+                                score, "Potential shortcut; target is not executed or followed automatically"));
+                    }
+                    else if (MetadataExtensions.Contains(extension))
+                    {
+                        metadataCount++;
+                    }
                 }
 
                 foreach (var child in Directory.EnumerateDirectories(current, "*", SearchOption.TopDirectoryOnly))
                 {
-                    var name = Path.GetFileName(child);
-                    if (IgnoredDirectories.Contains(name))
-                        continue;
-                    pending.Push(child);
+                    if (!IgnoredDirectories.Contains(Path.GetFileName(child)))
+                        pending.Push(child);
                 }
             }
             catch (UnauthorizedAccessException)
@@ -79,19 +132,35 @@ internal static class GameDiscoveryService
         }
 
         recognized = recognized.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        candidates = candidates
+            .GroupBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.OrderByDescending(c => c.Score).First())
+            .OrderByDescending(c => c.Score)
+            .ThenBy(c => c.Path, StringComparer.OrdinalIgnoreCase)
+            .Take(30)
+            .ToList();
 
         if (recognized.Count == 0)
-            notes.Add("No recognized GTA VI executable was found. No file will be launched automatically.");
+            notes.Add("No known GTA VI executable name was found. Smart Discovery lists possible launch components, but will not run unknown files.");
         else if (recognized.Count > 1)
-            notes.Add("More than one recognized executable was found. Automatic launch is disabled to avoid choosing the wrong file.");
+            notes.Add("Multiple known GTA VI executable names were found. Direct launch is disabled until the entry point is unambiguous.");
         else
-            notes.Add("One recognized GTA VI executable was found. Quake can send a standard Windows launch request.");
+            notes.Add("One known GTA VI executable was found. Only this recognized executable is currently eligible for direct launch.");
 
-        return new GameInstallationAnalysis(
-            fullPath,
-            recognized,
-            executableCount,
-            directoryCount,
-            notes);
+        notes.Add("Scripts, shortcuts and unknown executables are inventory-only. Quake does not execute them automatically.");
+
+        return new GameInstallationAnalysis(fullPath, recognized, candidates, executableCount,
+            scriptCount, shortcutCount, metadataCount, directoryCount, notes);
+    }
+
+    private static int ScoreName(string fileName, string directory, string root, bool known)
+    {
+        if (known) return 100;
+        var text = (fileName + " " + Path.GetRelativePath(root, directory)).ToLowerInvariant();
+        var score = 0;
+        if (text.Contains("gta") || text.Contains("grand theft auto") || text.Contains("gtavi")) score += 35;
+        if (text.Contains("launch") || text.Contains("start") || text.Contains("play")) score += 25;
+        if (text.Contains("game") || text.Contains("client") || text.Contains("bootstrap")) score += 15;
+        return score;
     }
 }
