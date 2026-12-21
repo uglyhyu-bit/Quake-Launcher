@@ -4,49 +4,50 @@ using System.IO;
 namespace Quake.Launcher;
 
 /// <summary>
-/// Owns Quake's launch validation and process-start request.
-/// It intentionally uses standard Windows process creation and leaves
-/// Steam/Rockstar authentication and licensing checks untouched.
+/// Starts only the recognized executable selected by Quake's installation analysis.
+/// Uses standard Windows process creation and does not bypass platform checks.
 /// </summary>
 internal sealed class LaunchController
 {
-    public LaunchResult Launch(LaunchProfile profile)
+    public LaunchResult Launch(string executablePath)
     {
-        if (string.IsNullOrWhiteSpace(profile.ExecutablePath))
-            return LaunchResult.Failed("No game executable has been selected.");
+        if (string.IsNullOrWhiteSpace(executablePath))
+            return LaunchResult.Failed("No recognized game executable is available.");
 
-        string executablePath;
-        string workingDirectory;
-
+        string fullPath;
         try
         {
-            executablePath = Path.GetFullPath(profile.ExecutablePath);
-            workingDirectory = Path.GetFullPath(profile.ResolvedWorkingDirectory);
+            fullPath = Path.GetFullPath(executablePath);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return LaunchResult.Failed($"The selected game path is invalid: {ex.Message}");
+            return LaunchResult.Failed($"The detected game path is invalid: {ex.Message}");
         }
 
-        if (!File.Exists(executablePath))
-            return LaunchResult.Failed("The selected game executable no longer exists.");
+        if (!File.Exists(fullPath))
+            return LaunchResult.Failed("The detected game executable no longer exists.");
 
-        if (!Directory.Exists(workingDirectory))
+        var fileName = Path.GetFileName(fullPath);
+        if (!new[] { "gta6.exe", "gtavi.exe", "grandtheftautovi.exe" }
+            .Contains(fileName, StringComparer.OrdinalIgnoreCase))
+            return LaunchResult.Failed("The selected file is not on Quake's recognized GTA VI executable list.");
+
+        var workingDirectory = Path.GetDirectoryName(fullPath);
+        if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory))
             return LaunchResult.Failed("The game working directory does not exist.");
 
         try
         {
             var startInfo = new ProcessStartInfo
             {
-                FileName = executablePath,
+                FileName = fullPath,
                 WorkingDirectory = workingDirectory,
-                Arguments = profile.Arguments ?? string.Empty,
                 UseShellExecute = true
             };
 
             var process = Process.Start(startInfo);
             return process is null
-                ? LaunchResult.Failed("Windows did not return a game process.")
+                ? LaunchResult.Failed("Windows did not return a process handle.")
                 : LaunchResult.Started(process);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception
@@ -54,7 +55,7 @@ internal sealed class LaunchController
                                    or UnauthorizedAccessException
                                    or IOException)
         {
-            return LaunchResult.Failed($"Windows could not start the selected file: {ex.Message}");
+            return LaunchResult.Failed($"Windows could not start the game: {ex.Message}");
         }
     }
 }
