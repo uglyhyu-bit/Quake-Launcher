@@ -5,7 +5,7 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 ## Project goals
 
 - Hybrid launcher architecture: native Windows integration with a lightweight desktop UI.
-- Select the game installation folder and locate a candidate executable inside it.
+- Select and remember the game installation folder without searching for an executable.
 - Detect the game and inspect hardware before applying changes.
 - Keep monitoring, game configuration, optimization, and UI as separate modules.
 - Never claim an FPS gain without repeatable measurements.
@@ -16,9 +16,9 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.2.1
+## Current milestone: 0.2.2
 
-The launcher can select a game installation folder, search it and its subfolders for a GTA-named executable, and remember the discovered executable path. This is still a basic Windows process-start implementation; it does not yet reproduce VODKA's launch method or integrate with a game platform launcher.
+The launcher lets the user select the GTA VI installation folder and saves that folder path in the local application settings. It does not scan the folder for an executable, and the launch button remains disabled until a proper launch mechanism is implemented.
 
 ## Build
 
