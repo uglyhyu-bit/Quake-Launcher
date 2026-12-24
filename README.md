@@ -9,7 +9,8 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - Use Smart Discovery to inventory likely launch components and supporting metadata.
 - Keep discovery separate from execution: unknown files are never started automatically.
 - Launch GTA VI through a validated VODKA runtime installation in compatibility mode.
-- Never claim an FPS gain without repeatable measurements.
+- Measure CPU, system RAM, GPU utilization and dedicated NVIDIA VRAM before making optimization claims.
+- Never claim an FPS gain without repeatable in-game measurements.
 
 ## Technology
 
@@ -17,21 +18,21 @@ A Windows launcher focused on measurable GTA VI performance improvements.
 - WPF desktop UI
 - Windows x64
 
-## Current milestone: 0.5.0 — VODKA Runtime Bridge
+## Current milestone: 0.6.0 — Hardware Telemetry
 
 Implemented:
-- Finds VODKA under the current Windows user's LocalAppData\VODKA directory.
-- Reads the VODKA launcher configuration to locate its runtime and support directories.
-- Validates the runtime executable, selected game executable and shader-replace directory.
-- Starts the runtime using VODKA's Windows play command shape: `vodka.exe run <game_scarlett_master.exe> --execute`.
-- Prepares the core LARP environment paths for the selected game, data, cache and shader replacement directories.
-- Keeps Smart Discovery separate from runtime execution.
+- Live CPU utilization using Windows system-time counters.
+- Live system RAM usage using GlobalMemoryStatusEx.
+- NVIDIA GPU name, utilization and dedicated VRAM usage/total through the NVIDIA driver's `nvidia-smi` utility.
+- Two-second refresh interval; telemetry is read-only and runs off the UI thread.
+- Clear unavailable-state messaging when NVIDIA telemetry cannot be queried.
 
 Important limitations:
-- This is a compatibility bridge and still depends on an installed VODKA runtime. It is not an independent Quake runtime.
-- The bridge currently prepares the core paths only; it does not yet expose or reproduce all VODKA graphics settings, runtime installation, shader preparation or hardware-specific behavior.
-- A successful runtime process start does not prove that GTA VI loaded successfully.
-- No FPS improvement is claimed until repeatable in-game measurements show one.
+- This is still a VODKA compatibility bridge, not an independent Quake runtime.
+- Telemetry does not change GTA VI settings, clocks, power limits or driver state.
+- A VRAM budget is not a hard VRAM cap. Actual resource allocation remains controlled by the game, runtime and graphics driver.
+- This milestone does not promise an FPS increase. First collect repeatable baseline measurements, then implement only controls supported by the runtime and verify them in-game.
+- NVIDIA VRAM telemetry requires a working NVIDIA driver installation with `nvidia-smi` available.
 
 ## Build
 
