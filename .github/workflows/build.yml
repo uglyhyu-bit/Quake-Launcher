@@ -2,9 +2,9 @@ name: Build Quake Launcher
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/live-hardware-telemetry ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, runtime-foundation ]
   workflow_dispatch:
 
 jobs:
