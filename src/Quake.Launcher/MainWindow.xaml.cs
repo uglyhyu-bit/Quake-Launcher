@@ -116,14 +116,14 @@ public partial class MainWindow : Window
         }
 
         LaunchGameButton.IsEnabled = false;
-        GameStatusText.Text = "Checking VODKA runtime and preparing GTA 6…";
+        GameStatusText.Text = "Running Quake Runtime checks and preparing GTA 6…";
 
         var result = _launchController.Launch(_launchExecutablePath, _gameFolderPath ?? string.Empty);
         GameStatusText.Text = result.Success
-            ? $"{result.Message} Runtime process ID: {result.ProcessId}. Confirm that the game window appears."
+            ? $"{result.Message} PID: {result.ProcessId}. Log: {result.LogFile}"
             : result.Message;
 
-        LaunchGameButton.IsEnabled = result.Success;
+        LaunchGameButton.IsEnabled = true;
     }
 
     private void SaveGameFolder(string path)

@@ -50,15 +50,14 @@ internal static class VodkaRuntimeLocator
         }
 
         if (!IsVodkaExecutable(runtimePath))
-        {
             runtimePath = EnumerateFiles(vodkaBase, RuntimeName).FirstOrDefault(IsVodkaExecutable);
-        }
 
         if (!IsVodkaExecutable(runtimePath))
             throw new FileNotFoundException(
                 $"Could not find {RuntimeName}. Quake checked the VODKA settings folder: {vodkaBase}");
 
-        var root = Path.GetDirectoryName(Path.GetFullPath(runtimePath))!;
+        var resolvedRuntimePath = Path.GetFullPath(runtimePath!);
+        var root = Path.GetDirectoryName(resolvedRuntimePath)!;
         if (string.IsNullOrWhiteSpace(shaderPath) || !Directory.Exists(shaderPath))
             shaderPath = Path.Combine(root, "shader-replace");
 
@@ -72,7 +71,7 @@ internal static class VodkaRuntimeLocator
         Directory.CreateDirectory(dataPath);
         Directory.CreateDirectory(cachePath);
 
-        return new VodkaRuntime(Path.GetFullPath(runtimePath), root,
+        return new VodkaRuntime(resolvedRuntimePath, root,
             Path.GetFullPath(dataPath), Path.GetFullPath(cachePath), Path.GetFullPath(shaderPath));
     }
 

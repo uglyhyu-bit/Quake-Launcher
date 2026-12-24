@@ -2,7 +2,7 @@ name: Build Quake Launcher
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, runtime-foundation ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
