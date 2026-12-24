@@ -24,7 +24,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="ВЕРСИЯ 0.7.2" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="ВЕРСИЯ 0.8.0" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
@@ -115,12 +115,22 @@
                                    Text="Обновление каждые 2 секунды."
                                    Foreground="#AAB0BD" FontSize="10" TextWrapping="Wrap"/>
                     </Border>
+                    <Button x:Name="TelemetryButton" Content="НАЧАТЬ ЗАПИСЬ"
+                            Height="38" Margin="0,14,0,0"
+                            Background="{StaticResource AccentBrush}"
+                            Foreground="#11131A" BorderThickness="0"
+                            FontWeight="Bold"
+                            Click="ToggleTelemetryButton_Click"/>
+                    <TextBlock x:Name="TelemetryStatusText"
+                               Text="Запись выключена. Данные будут сохраняться в CSV."
+                               Foreground="#9296A2" FontSize="10"
+                               Margin="0,8,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </Grid>
 
         <DockPanel Grid.Row="3" Margin="0,18,0,0">
-            <TextBlock Text="QUAKE • Среда выполнения 0.7.1"
+            <TextBlock Text="QUAKE • Диагностика 0.8.0"
                        Foreground="#777D8A" FontSize="11"/>
             <TextBlock DockPanel.Dock="Right" Text="Режим совместимости • прирост FPS не гарантируется"
                        Foreground="#9296A2" FontSize="11"/>
