@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace Quake.Launcher;
@@ -11,14 +12,72 @@ public partial class MainWindow : Window
         "QuakeLauncher",
         "game-path.txt");
 
+    private readonly LaunchController _launchController = new();
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private string? _gameFolderPath;
     private string? _launchExecutablePath;
-    private readonly LaunchController _launchController = new();
+    private bool _monitorReadInProgress;
 
     public MainWindow()
     {
         InitializeComponent();
         RestoreGamePath();
+
+        _monitorTimer.Tick += async (_, _) => await RefreshHardwareAsync();
+        Loaded += async (_, _) =>
+        {
+            await RefreshHardwareAsync();
+            _monitorTimer.Start();
+        };
+        Closed += (_, _) => _monitorTimer.Stop();
+    }
+
+    private async Task RefreshHardwareAsync()
+    {
+        if (_monitorReadInProgress) return;
+        _monitorReadInProgress = true;
+
+        try
+        {
+            var snapshot = await Task.Run(HardwareMonitor.Read);
+            CpuValueText.Text = $"{snapshot.CpuPercent:0}%";
+            CpuBar.Value = snapshot.CpuPercent;
+
+            RamValueText.Text = snapshot.RamTotalGiB > 0
+                ? $"{snapshot.RamUsedGiB:0.0} / {snapshot.RamTotalGiB:0.0} GB"
+                : "Unavailable";
+            RamBar.Value = snapshot.RamTotalGiB > 0
+                ? snapshot.RamUsedGiB / snapshot.RamTotalGiB * 100
+                : 0;
+
+            GpuNameText.Text = snapshot.GpuName;
+            if (snapshot.VramUsedMiB.HasValue && snapshot.VramTotalMiB.HasValue)
+            {
+                var used = snapshot.VramUsedMiB.Value;
+                var total = snapshot.VramTotalMiB.Value;
+                VramValueText.Text = $"{used / 1024:0.00} / {total / 1024:0.00} GB";
+                VramBar.Value = total > 0 ? Math.Clamp(used / total * 100, 0, 100) : 0;
+                GpuLoadText.Text = snapshot.GpuPercent.HasValue
+                    ? $"GPU load: {snapshot.GpuPercent:0}%"
+                    : "GPU load: unavailable";
+            }
+            else
+            {
+                VramValueText.Text = "Unavailable";
+                VramBar.Value = 0;
+                GpuLoadText.Text = snapshot.GpuStatus;
+            }
+
+            MonitorUpdatedText.Text = $"Updated {DateTime.Now:HH:mm:ss} • read-only monitoring";
+        }
+        catch (Exception ex)
+        {
+            MonitorUpdatedText.Text = $"Monitor error: {ex.Message}";
+        }
+        finally
+        {
+            _monitorReadInProgress = false;
+        }
     }
 
     private void RestoreGamePath()
