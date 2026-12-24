@@ -24,7 +24,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.7.1" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="VERSION 0.7.2" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
@@ -46,10 +46,8 @@
                         <TextBlock Text="Smart Discovery finds the game entry point. Quake prepares and monitors the compatibility runtime."
                                    Foreground="#9296A2" TextWrapping="Wrap" Margin="0,0,0,18"/>
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
-                            <TextBlock x:Name="GamePathText"
-                                       Text="Game folder not selected"
-                                       Foreground="#AAB0BD" FontSize="11"
-                                       TextWrapping="Wrap"/>
+                            <TextBlock x:Name="GamePathText" Text="Game folder not selected"
+                                       Foreground="#AAB0BD" FontSize="11" TextWrapping="Wrap"/>
                         </Border>
                         <Button x:Name="SelectGameButton" Content="SELECT GAME FOLDER"
                                 Height="42" Margin="0,16,0,0"
@@ -59,9 +57,8 @@
                         <TextBlock Text="DETECTED ENTRY POINT" FontSize="10" FontWeight="Bold"
                                    Foreground="#9296A2" Margin="0,18,0,6"/>
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
-                            <TextBlock x:Name="DetectedExecutableText"
-                                       Text="Not analyzed" Foreground="#AAB0BD"
-                                       FontSize="11" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DetectedExecutableText" Text="Not analyzed"
+                                       Foreground="#AAB0BD" FontSize="11" TextWrapping="Wrap"/>
                         </Border>
                         <TextBlock x:Name="AnalysisSummaryText" Text="Choose a folder to begin analysis."
                                    Foreground="#9296A2" FontSize="10" Margin="0,8,0,0"
@@ -71,8 +68,7 @@
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
                             <TextBlock x:Name="CandidateDetailsText"
                                        Text="Discovery results will appear here."
-                                       Foreground="#AAB0BD" FontSize="10"
-                                       TextWrapping="Wrap"/>
+                                       Foreground="#AAB0BD" FontSize="10" TextWrapping="Wrap"/>
                         </Border>
                         <Button x:Name="LaunchGameButton" Content="LAUNCH GTA 6"
                                 Height="48" Margin="0,16,0,0"
@@ -90,30 +86,61 @@
 
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}"
                     CornerRadius="18" Padding="22">
-                <StackPanel>
-                    <TextBlock Text="SYSTEM" FontSize="11" FontWeight="Bold"
-                               Foreground="#9296A2"/>
-                    <TextBlock Text="Hardware monitor" FontSize="19"
-                               FontWeight="SemiBold" Margin="0,10,0,18"/>
-                    <TextBlock Text="CPU" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="GPU / VRAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="RAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <Border Background="#22252C" CornerRadius="10" Padding="12"
-                            Margin="0,8,0,0">
-                        <TextBlock Text="Monitoring module — planned"
-                                   Foreground="#AAB0BD" FontSize="11"/>
-                    </Border>
-                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="SYSTEM" FontSize="11" FontWeight="Bold"
+                                   Foreground="#9296A2"/>
+                        <TextBlock Text="Live hardware monitor" FontSize="19"
+                                   FontWeight="SemiBold" Margin="0,10,0,18"/>
+
+                        <TextBlock Text="CPU LOAD" FontSize="10" FontWeight="Bold" Foreground="#9296A2"/>
+                        <TextBlock x:Name="CpuValueText" Text="Sampling…" FontSize="16" Margin="0,3,0,6"/>
+                        <ProgressBar x:Name="CpuBar" Height="6" Maximum="100" Value="0"
+                                     Background="#303542" Foreground="#8EA8FF"/>
+
+                        <TextBlock Text="GPU" FontSize="10" FontWeight="Bold" Foreground="#9296A2"
+                                   Margin="0,18,0,4"/>
+                        <TextBlock x:Name="GpuNameText" Text="Detecting NVIDIA GPU…"
+                                   FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="GpuLoadText" Text="GPU load: sampling…"
+                                   FontSize="11" Foreground="#AAB0BD" Margin="0,4,0,8"/>
+
+                        <TextBlock Text="DEDICATED VRAM" FontSize="10" FontWeight="Bold"
+                                   Foreground="#9296A2"/>
+                        <TextBlock x:Name="VramValueText" Text="Sampling…" FontSize="16"
+                                   Margin="0,3,0,6"/>
+                        <ProgressBar x:Name="VramBar" Height="8" Maximum="100" Value="0"
+                                     Background="#303542" Foreground="#8EA8FF"/>
+
+                        <TextBlock Text="SYSTEM RAM" FontSize="10" FontWeight="Bold"
+                                   Foreground="#9296A2" Margin="0,18,0,4"/>
+                        <TextBlock x:Name="RamValueText" Text="Sampling…" FontSize="14"
+                                   Margin="0,3,0,6"/>
+                        <ProgressBar x:Name="RamBar" Height="6" Maximum="100" Value="0"
+                                     Background="#303542" Foreground="#8EA8FF"/>
+
+                        <Border Background="#22252C" CornerRadius="10" Padding="12"
+                                Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="READ-ONLY TELEMETRY"
+                                           Foreground="#B8BECC" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="Quake measures usage only. It does not yet change game graphics settings or impose a VRAM cap."
+                                           Foreground="#AAB0BD" FontSize="11" TextWrapping="Wrap"
+                                           Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="MonitorUpdatedText" Text="Waiting for first sample…"
+                                   Foreground="#777D8A" FontSize="10" Margin="0,10,0,0"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 
         <DockPanel Grid.Row="3" Margin="0,18,0,0">
-            <TextBlock Text="QUAKE • Runtime Host 0.7.1"
+            <TextBlock Text="QUAKE • Runtime Host 0.7.2"
                        Foreground="#777D8A" FontSize="11"/>
-            <TextBlock DockPanel.Dock="Right" Text="Compatibility mode • no FPS gain claimed"
+            <TextBlock DockPanel.Dock="Right" Text="Live telemetry • no FPS gain claimed"
                        Foreground="#9296A2" FontSize="11"/>
         </DockPanel>
     </Grid>
