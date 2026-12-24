@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private string? _launchExecutablePath;
     private readonly LaunchController _launchController = new();
     private readonly HardwareMonitor _hardwareMonitor = new();
+    private readonly TelemetryRecorder _telemetryRecorder = new();
     private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private int _refreshInProgress;
 
@@ -42,6 +43,9 @@ public partial class MainWindow : Window
             GpuUsageValueText.Text = snapshot.GpuUsage;
             VramValueText.Text = snapshot.DedicatedVram;
             MonitorStatusText.Text = snapshot.Status;
+            _telemetryRecorder.Record(snapshot);
+            if (_telemetryRecorder.IsRecording)
+                TelemetryStatusText.Text = $"Запись идёт: {Path.GetFileName(_telemetryRecorder.CurrentFilePath)}";
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -56,7 +60,30 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _monitorTimer.Stop();
+        _telemetryRecorder.Dispose();
         base.OnClosed(e);
+    }
+
+    private void ToggleTelemetryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_telemetryRecorder.IsRecording)
+        {
+            _telemetryRecorder.Stop();
+            TelemetryButton.Content = "НАЧАТЬ ЗАПИСЬ";
+            TelemetryStatusText.Text = $"Отчёт сохранён: {_telemetryRecorder.CurrentFilePath}";
+            return;
+        }
+
+        try
+        {
+            var path = _telemetryRecorder.Start();
+            TelemetryButton.Content = "ОСТАНОВИТЬ ЗАПИСЬ";
+            TelemetryStatusText.Text = $"Запись каждые 2 секунды: {path}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TelemetryStatusText.Text = $"Не удалось начать запись: {ex.Message}";
+        }
     }
 
     private void RestoreGamePath()
