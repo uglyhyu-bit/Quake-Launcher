@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace Quake.Launcher;
@@ -14,11 +15,48 @@ public partial class MainWindow : Window
     private string? _gameFolderPath;
     private string? _launchExecutablePath;
     private readonly LaunchController _launchController = new();
+    private readonly HardwareMonitor _hardwareMonitor = new();
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private int _refreshInProgress;
 
     public MainWindow()
     {
         InitializeComponent();
         RestoreGamePath();
+        _monitorTimer.Tick += async (_, _) => await RefreshHardwareAsync();
+        _monitorTimer.Start();
+        _ = RefreshHardwareAsync();
+    }
+
+    private async Task RefreshHardwareAsync()
+    {
+        if (Interlocked.Exchange(ref _refreshInProgress, 1) != 0)
+            return;
+
+        try
+        {
+            var snapshot = await _hardwareMonitor.ReadAsync();
+            CpuValueText.Text = snapshot.CpuUsage;
+            RamValueText.Text = snapshot.RamUsage;
+            GpuValueText.Text = snapshot.GpuName;
+            GpuUsageValueText.Text = snapshot.GpuUsage;
+            VramValueText.Text = snapshot.DedicatedVram;
+            MonitorStatusText.Text = snapshot.Status;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            MonitorStatusText.Text = $"Monitor error: {ex.Message}";
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _refreshInProgress, 0);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _monitorTimer.Stop();
+        base.OnClosed(e);
     }
 
     private void RestoreGamePath()
