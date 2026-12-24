@@ -18,13 +18,13 @@
             <StackPanel>
                 <TextBlock Text="QUAKE" FontSize="13" FontWeight="Bold"
                            Foreground="{StaticResource AccentBrush}" />
-                <TextBlock Text="Launcher" FontSize="30" FontWeight="SemiBold"/>
-                <TextBlock Text="Performance-first game control" Foreground="#9296A2"
+                <TextBlock Text="Лаунчер" FontSize="30" FontWeight="SemiBold"/>
+                <TextBlock Text="Управление игрой с упором на производительность" Foreground="#9296A2"
                            FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.7.1" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="ВЕРСИЯ 0.7.2" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
@@ -39,49 +39,49 @@
                     CornerRadius="18" Padding="24">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="GAME" FontSize="11" FontWeight="Bold"
+                        <TextBlock Text="ИГРА" FontSize="11" FontWeight="Bold"
                                    Foreground="#9296A2"/>
                         <TextBlock Text="Grand Theft Auto VI" FontSize="23"
                                    FontWeight="SemiBold" Margin="0,10,0,4"/>
-                        <TextBlock Text="Smart Discovery finds the game entry point. Quake prepares and monitors the compatibility runtime."
+                        <TextBlock Text="Smart Discovery ищет точку запуска игры. Quake подготавливает и отслеживает среду совместимости."
                                    Foreground="#9296A2" TextWrapping="Wrap" Margin="0,0,0,18"/>
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
                             <TextBlock x:Name="GamePathText"
-                                       Text="Game folder not selected"
+                                       Text="Папка игры не выбрана"
                                        Foreground="#AAB0BD" FontSize="11"
                                        TextWrapping="Wrap"/>
                         </Border>
-                        <Button x:Name="SelectGameButton" Content="SELECT GAME FOLDER"
+                        <Button x:Name="SelectGameButton" Content="ВЫБРАТЬ ПАПКУ ИГРЫ"
                                 Height="42" Margin="0,16,0,0"
                                 Background="#303542" Foreground="#F2F3F7"
                                 BorderThickness="0" FontWeight="SemiBold"
                                 Click="SelectGameButton_Click"/>
-                        <TextBlock Text="DETECTED ENTRY POINT" FontSize="10" FontWeight="Bold"
+                        <TextBlock Text="НАЙДЕННЫЙ ФАЙЛ ЗАПУСКА" FontSize="10" FontWeight="Bold"
                                    Foreground="#9296A2" Margin="0,18,0,6"/>
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
                             <TextBlock x:Name="DetectedExecutableText"
-                                       Text="Not analyzed" Foreground="#AAB0BD"
+                                       Text="Не проверено" Foreground="#AAB0BD"
                                        FontSize="11" TextWrapping="Wrap"/>
                         </Border>
-                        <TextBlock x:Name="AnalysisSummaryText" Text="Choose a folder to begin analysis."
+                        <TextBlock x:Name="AnalysisSummaryText" Text="Выберите папку, чтобы начать проверку."
                                    Foreground="#9296A2" FontSize="10" Margin="0,8,0,0"
                                    TextWrapping="Wrap"/>
-                        <TextBlock Text="SMART DISCOVERY CANDIDATES" FontSize="10"
+                        <TextBlock Text="КАНДИДАТЫ SMART DISCOVERY" FontSize="10"
                                    FontWeight="Bold" Foreground="#9296A2" Margin="0,18,0,6"/>
                         <Border Background="#22252C" CornerRadius="10" Padding="12">
                             <TextBlock x:Name="CandidateDetailsText"
-                                       Text="Discovery results will appear here."
+                                       Text="Здесь появятся результаты поиска."
                                        Foreground="#AAB0BD" FontSize="10"
                                        TextWrapping="Wrap"/>
                         </Border>
-                        <Button x:Name="LaunchGameButton" Content="LAUNCH GTA 6"
+                        <Button x:Name="LaunchGameButton" Content="ЗАПУСТИТЬ GTA 6"
                                 Height="48" Margin="0,16,0,0"
                                 Background="{StaticResource AccentBrush}"
                                 Foreground="#11131A" BorderThickness="0"
                                 FontWeight="Bold" IsEnabled="False"
                                 Click="LaunchGameButton_Click"/>
                         <TextBlock x:Name="GameStatusText"
-                                   Text="Waiting for game folder selection."
+                                   Text="Ожидание выбора папки игры."
                                    Foreground="#777D8A" FontSize="11" Margin="0,12,0,0"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
@@ -91,29 +91,38 @@
             <Border Grid.Column="2" Background="{StaticResource PanelBrush}"
                     CornerRadius="18" Padding="22">
                 <StackPanel>
-                    <TextBlock Text="SYSTEM" FontSize="11" FontWeight="Bold"
+                    <TextBlock Text="СИСТЕМА" FontSize="11" FontWeight="Bold"
                                Foreground="#9296A2"/>
-                    <TextBlock Text="Hardware monitor" FontSize="19"
+                    <TextBlock Text="Мониторинг компонентов" FontSize="19"
                                FontWeight="SemiBold" Margin="0,10,0,18"/>
-                    <TextBlock Text="CPU" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="GPU / VRAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="RAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
+                    <TextBlock Text="ПРОЦЕССОР • ОБЩАЯ ЗАГРУЗКА" Foreground="#9296A2"/>
+                    <TextBlock x:Name="CpuValueText" Text="Сбор данных…" Margin="0,3,0,16"
+                               FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="GPU" Foreground="#9296A2"/>
+                    <TextBlock x:Name="GpuValueText" Text="Поиск видеокарты NVIDIA…" Margin="0,3,0,6"
+                               FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="ЗАГРУЗКА ВИДЕОКАРТЫ" Foreground="#9296A2" FontSize="10"/>
+                    <TextBlock x:Name="GpuUsageValueText" Text="—" Margin="0,3,0,12"/>
+                    <TextBlock Text="ВЫДЕЛЕННАЯ ВИДЕОПАМЯТЬ • ВСЯ ВИДЕОКАРТА" Foreground="#9296A2" FontSize="10"/>
+                    <TextBlock x:Name="VramValueText" Text="—" Margin="0,3,0,16"
+                               FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="ОПЕРАТИВНАЯ ПАМЯТЬ" Foreground="#9296A2"/>
+                    <TextBlock x:Name="RamValueText" Text="Чтение…" Margin="0,3,0,12"
+                               FontSize="17" FontWeight="SemiBold"/>
                     <Border Background="#22252C" CornerRadius="10" Padding="12"
                             Margin="0,8,0,0">
-                        <TextBlock Text="Monitoring module — planned"
-                                   Foreground="#AAB0BD" FontSize="11"/>
+                        <TextBlock x:Name="MonitorStatusText"
+                                   Text="Обновление каждые 2 секунды."
+                                   Foreground="#AAB0BD" FontSize="10" TextWrapping="Wrap"/>
                     </Border>
                 </StackPanel>
             </Border>
         </Grid>
 
         <DockPanel Grid.Row="3" Margin="0,18,0,0">
-            <TextBlock Text="QUAKE • Runtime Host 0.7.1"
+            <TextBlock Text="QUAKE • Среда выполнения 0.7.1"
                        Foreground="#777D8A" FontSize="11"/>
-            <TextBlock DockPanel.Dock="Right" Text="Compatibility mode • no FPS gain claimed"
+            <TextBlock DockPanel.Dock="Right" Text="Режим совместимости • прирост FPS не гарантируется"
                        Foreground="#9296A2" FontSize="11"/>
         </DockPanel>
     </Grid>

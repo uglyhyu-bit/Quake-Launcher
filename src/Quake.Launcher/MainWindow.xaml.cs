@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace Quake.Launcher;
@@ -14,11 +15,48 @@ public partial class MainWindow : Window
     private string? _gameFolderPath;
     private string? _launchExecutablePath;
     private readonly LaunchController _launchController = new();
+    private readonly HardwareMonitor _hardwareMonitor = new();
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private int _refreshInProgress;
 
     public MainWindow()
     {
         InitializeComponent();
         RestoreGamePath();
+        _monitorTimer.Tick += async (_, _) => await RefreshHardwareAsync();
+        _monitorTimer.Start();
+        _ = RefreshHardwareAsync();
+    }
+
+    private async Task RefreshHardwareAsync()
+    {
+        if (Interlocked.Exchange(ref _refreshInProgress, 1) != 0)
+            return;
+
+        try
+        {
+            var snapshot = await _hardwareMonitor.ReadAsync();
+            CpuValueText.Text = snapshot.CpuUsage;
+            RamValueText.Text = snapshot.RamUsage;
+            GpuValueText.Text = snapshot.GpuName;
+            GpuUsageValueText.Text = snapshot.GpuUsage;
+            VramValueText.Text = snapshot.DedicatedVram;
+            MonitorStatusText.Text = snapshot.Status;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            MonitorStatusText.Text = $"Ошибка мониторинга: {ex.Message}";
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _refreshInProgress, 0);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _monitorTimer.Stop();
+        base.OnClosed(e);
     }
 
     private void RestoreGamePath()
@@ -34,15 +72,15 @@ public partial class MainWindow : Window
 
             SetSelectedGameFolder(savedPath);
             AnalyzeSelectedFolder();
-            GameStatusText.Text = "Saved folder restored and Smart Discovery analysis completed.";
+            GameStatusText.Text = "Сохранённая папка восстановлена, проверка Smart Discovery завершена.";
         }
         catch (IOException)
         {
-            GameStatusText.Text = "Could not read the saved game folder.";
+            GameStatusText.Text = "Не удалось прочитать сохранённый путь к игре.";
         }
         catch (UnauthorizedAccessException)
         {
-            GameStatusText.Text = "Access to saved game folder was denied.";
+            GameStatusText.Text = "Нет доступа к сохранённой папке игры.";
         }
     }
 
@@ -50,7 +88,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Select the GTA 6 installation folder",
+            Title = "Выберите папку с установленной GTA 6",
             Multiselect = false
         };
 
@@ -68,9 +106,9 @@ public partial class MainWindow : Window
         GamePathText.Text = path;
         _launchExecutablePath = null;
         LaunchGameButton.IsEnabled = false;
-        DetectedExecutableText.Text = "Not analyzed";
-        AnalysisSummaryText.Text = "Scanning executables, scripts, shortcuts and metadata…";
-        CandidateDetailsText.Text = "Discovery results will appear here.";
+        DetectedExecutableText.Text = "Не проверено";
+        AnalysisSummaryText.Text = "Поиск исполняемых файлов, скриптов, ярлыков и метаданных…";
+        CandidateDetailsText.Text = "Здесь появятся результаты поиска.";
     }
 
     private void AnalyzeSelectedFolder()
@@ -82,12 +120,12 @@ public partial class MainWindow : Window
         {
             var analysis = GameDiscoveryService.AnalyzeFolder(_gameFolderPath);
             _launchExecutablePath = analysis.LaunchExecutable;
-            DetectedExecutableText.Text = _launchExecutablePath ?? "No unambiguous direct executable detected";
+            DetectedExecutableText.Text = _launchExecutablePath ?? "Не удалось однозначно определить файл запуска";
             AnalysisSummaryText.Text =
                 $"Folders: {analysis.DirectoryCount} • EXE: {analysis.ExecutableCount} • Scripts: {analysis.ScriptCount} • Shortcuts: {analysis.ShortcutCount} • Metadata: {analysis.MetadataCount}";
 
             CandidateDetailsText.Text = analysis.Candidates.Count == 0
-                ? "No likely launch components found by filename. Configuration and manifest files were counted but not interpreted as launch instructions."
+                ? "Подходящие компоненты запуска по имени не найдены. Файлы конфигурации и манифесты учтены, но не используются как инструкции запуска."
                 : string.Join(Environment.NewLine, analysis.Candidates.Select(c =>
                     $"[{c.Type} | score {c.Score}] {Path.GetRelativePath(_gameFolderPath, c.Path)}"));
 
@@ -99,9 +137,9 @@ public partial class MainWindow : Window
         {
             _launchExecutablePath = null;
             LaunchGameButton.IsEnabled = false;
-            DetectedExecutableText.Text = "Unavailable";
-            AnalysisSummaryText.Text = "Installation analysis failed.";
-            CandidateDetailsText.Text = "No discovery results are available.";
+            DetectedExecutableText.Text = "Недоступно";
+            AnalysisSummaryText.Text = "Не удалось проверить папку игры.";
+            CandidateDetailsText.Text = "Результаты поиска недоступны.";
             GameStatusText.Text = ex.Message;
         }
     }
@@ -110,13 +148,13 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrWhiteSpace(_launchExecutablePath))
         {
-            GameStatusText.Text = "Run installation analysis before launching.";
+            GameStatusText.Text = "Сначала выполните проверку папки игры.";
             LaunchGameButton.IsEnabled = false;
             return;
         }
 
         LaunchGameButton.IsEnabled = false;
-        GameStatusText.Text = "Running Quake Runtime checks and preparing GTA 6…";
+        GameStatusText.Text = "Проверка среды Quake и подготовка к запуску GTA 6…";
 
         var result = _launchController.Launch(_launchExecutablePath, _gameFolderPath ?? string.Empty);
         GameStatusText.Text = result.Success
@@ -135,7 +173,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            GameStatusText.Text = "Folder selected, but Quake could not save its location.";
+            GameStatusText.Text = "Папка выбрана, но Quake не удалось сохранить её расположение.";
         }
     }
 }
