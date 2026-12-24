@@ -24,7 +24,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="#22252C" CornerRadius="12"
                     Padding="14,8" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.7.1" FontSize="11" Foreground="#B8BECC"/>
+                <TextBlock Text="VERSION 0.7.2" FontSize="11" Foreground="#B8BECC"/>
             </Border>
         </DockPanel>
 
@@ -95,16 +95,25 @@
                                Foreground="#9296A2"/>
                     <TextBlock Text="Hardware monitor" FontSize="19"
                                FontWeight="SemiBold" Margin="0,10,0,18"/>
-                    <TextBlock Text="CPU" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="GPU / VRAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
-                    <TextBlock Text="RAM" Foreground="#9296A2"/>
-                    <TextBlock Text="Not connected" Margin="0,3,0,16"/>
+                    <TextBlock Text="CPU • TOTAL LOAD" Foreground="#9296A2"/>
+                    <TextBlock x:Name="CpuValueText" Text="Sampling…" Margin="0,3,0,16"
+                               FontSize="18" FontWeight="SemiBold"/>
+                    <TextBlock Text="GPU" Foreground="#9296A2"/>
+                    <TextBlock x:Name="GpuValueText" Text="Detecting NVIDIA GPU…" Margin="0,3,0,6"
+                               FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="GPU UTILIZATION" Foreground="#9296A2" FontSize="10"/>
+                    <TextBlock x:Name="GpuUsageValueText" Text="—" Margin="0,3,0,12"/>
+                    <TextBlock Text="DEDICATED VRAM • WHOLE ADAPTER" Foreground="#9296A2" FontSize="10"/>
+                    <TextBlock x:Name="VramValueText" Text="—" Margin="0,3,0,16"
+                               FontSize="17" FontWeight="SemiBold"/>
+                    <TextBlock Text="SYSTEM RAM" Foreground="#9296A2"/>
+                    <TextBlock x:Name="RamValueText" Text="Reading…" Margin="0,3,0,12"
+                               FontSize="17" FontWeight="SemiBold"/>
                     <Border Background="#22252C" CornerRadius="10" Padding="12"
                             Margin="0,8,0,0">
-                        <TextBlock Text="Monitoring module — planned"
-                                   Foreground="#AAB0BD" FontSize="11"/>
+                        <TextBlock x:Name="MonitorStatusText"
+                                   Text="Refreshing every 2 seconds."
+                                   Foreground="#AAB0BD" FontSize="10" TextWrapping="Wrap"/>
                     </Border>
                 </StackPanel>
             </Border>
